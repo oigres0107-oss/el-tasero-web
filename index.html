@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <meta name="description" content="Tasas de cambio CUP/USD/EUR/MLC - Oficial vs Informal">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="eltasero-build" content="20261201-5">
+  <title>El Tasero - Tasas de Cambio Cuba</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💱</text></svg>">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #0f0f1a; --bg-secondary: #1a1a2e; --bg-tertiary: #252542; --bg-card: #1e1e38;
+      --text-primary: #ffffff; --text-secondary: #b8b8d0; --text-muted: #7a7a9a;
+      --accent-primary: #00d4aa; --accent-secondary: #0099ff; --accent-warning: #ffaa00; --accent-danger: #ff4466;
+      --border-color: #2d2d4a; --shadow: 0 4px 24px rgba(0, 0, 0, 0.4); --shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.5);
+      --header-bg: #1a1a2e; --hover-bg: #252542;
+      --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --transition: all 0.2s ease;
+    }
+    :root[data-theme="light"] {
+      --bg-primary: #f5f5f7; --bg-secondary: #ffffff; --bg-tertiary: #f0f0f5; --bg-card: #ffffff;
+      --text-primary: #1a1a2e; --text-secondary: #4a4a6a; --text-muted: #66667d; --border-color: #e0e0e8;
+      --accent-primary: #007b66; --accent-secondary: #006dcc; --accent-warning: #875600; --accent-danger: #bd2948;
+      --header-bg: #ffffff; --hover-bg: #e9e9f0;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.08); --shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.12);
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; line-height: 1.6; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+    .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-top: var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)); padding-bottom: var(--tg-content-safe-area-inset-bottom, var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+    .header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); background: color-mix(in srgb, var(--header-bg) 94%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); padding: 12px 16px; }
+    .header-content { max-width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-primary); }
+    .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .logo-text { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
+    .logo-badge { font-size: 0.65rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--accent-warning); color: var(--bg-primary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-icon { width: 40px; height: 40px; border: none; background: var(--bg-tertiary); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--text-primary); cursor: pointer; transition: var(--transition); }
+    .btn-icon:hover { background: var(--hover-bg); transform: scale(1.03); }
+    .btn-icon svg { width: 20px; height: 20px; }
+    .main { flex: 1; padding: 16px; max-width: 600px; width: 100%; margin: 0 auto; }
+    .status-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-card); border-radius: var(--radius-md); margin-bottom: 16px; border: 1px solid var(--border-color); font-size: 0.8rem; }
+    .status-item { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+    .status-dot.online { background: var(--accent-primary); box-shadow: 0 0 8px var(--accent-primary); }
+    .status-dot.offline { background: var(--accent-danger); }
+    .status-dot.warning { background: var(--accent-warning); }
+    .tabs { display: flex; gap: 2px; background: var(--bg-card); border-radius: var(--radius-md); padding: 4px; margin-bottom: 16px; border: 1px solid var(--border-color); overflow-x: auto; scrollbar-width: thin; }
+    .tab { flex: 0 0 auto; min-width: 72px; padding: 10px 9px; border: none; background: transparent; color: var(--text-secondary); font-family: inherit; font-size: 0.76rem; font-weight: 600; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); white-space: nowrap; }
+    .tab.active { background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow); }
+    .tab:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tab-panel { display: none; animation: fadeIn 0.3s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; transition: var(--transition); }
+    .card:hover { border-color: var(--accent-primary); box-shadow: var(--shadow); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .card-title { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-badge { font-size: 0.65rem; font-weight: 600; padding: 3px 8px; border-radius: 20px; background: var(--bg-tertiary); color: var(--text-muted); }
+    .card-badge.official { background: rgba(0, 153, 255, 0.15); color: var(--accent-secondary); }
+    .card-badge.informal { background: rgba(0, 212, 170, 0.15); color: var(--accent-primary); }
+    .card-badge.spread { background: rgba(255, 170, 0, 0.15); color: var(--accent-warning); }
+    .rates-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .rate-card { background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px; text-align: center; position: relative; overflow: hidden; }
+    .rate-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary)); }
+    .rate-card.informal::before { background: linear-gradient(90deg, var(--accent-warning), var(--accent-primary)); }
+    .rate-currency { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .rate-value { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.4rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .rate-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; }
+    .rate-values { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .rate-quote { min-width: 0; padding: 8px 5px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .rate-quote-label { display: block; color: var(--text-muted); font-size: 0.62rem; text-transform: uppercase; }
+    .rate-quote-value { display: block; margin-top: 3px; color: var(--text-primary); font: 600 0.98rem ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .last-update-stale { color: var(--accent-warning); }
+    .rate-spread { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.75rem; font-weight: 500; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color); }
+    .spread-positive { color: var(--accent-danger); } .spread-negative { color: var(--accent-primary); }
+
+    .chart-intro { color: var(--text-muted); font-size: 0.8rem; margin: -2px 0 14px; }
+    .chart-controls { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+    .chart-controls label { color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+    .chart-select { min-width: 112px; padding: 9px 12px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); font: inherit; }
+    .chart-current { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .chart-current-item { min-width: 0; padding: 10px 12px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .chart-current-label { display: block; color: var(--text-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: .04em; }
+    .chart-current-value { display: block; margin-top: 3px; color: var(--text-primary); font: 600 1rem ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .chart-wrap { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .chart-panel { min-width: 0; padding: 10px 10px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); }
+    .chart-panel-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 3px; color: var(--text-secondary); font-size: .78rem; font-weight: 700; }
+    .chart-panel-value { color: var(--text-primary); font: 600 .82rem ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap; }
+    .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart-grid-line { stroke: var(--border-color); stroke-width: 1; stroke-dasharray: 3 4; }
+    .chart-axis-text { fill: var(--text-muted); font: 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+    .chart-line-official { fill: none; stroke: #3986d7; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: round; }
+    .chart-line-informal { fill: none; stroke: #e58a36; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-area-informal { fill: rgba(229,138,54,.16); stroke: none; }
+    .chart-last-dot-official { fill: #3986d7; stroke: var(--bg-card); stroke-width: 1.5; }
+    .chart-last-dot-informal { fill: #e58a36; stroke: var(--bg-card); stroke-width: 1.5; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 5px; }
+    .chart-legend-item { display: inline-flex; align-items: center; gap: 7px; color: var(--text-secondary); font-size: 0.75rem; }
+    .chart-legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .chart-status { margin-top: 10px; color: var(--text-muted); font-size: 0.75rem; line-height: 1.45; }
+    .spread-rows { display: flex; flex-direction: column; gap: 12px; }
+    .spread-row-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: 0.8rem; }
+    .spread-row-head strong { color: var(--text-primary); }
+    .spread-track { height: 9px; background: var(--bg-tertiary); border-radius: 99px; overflow: hidden; }
+    .spread-fill { height: 100%; min-width: 2px; border-radius: 99px; background: linear-gradient(90deg, var(--accent-warning), var(--accent-primary)); }
+    .chart-empty { display: grid; place-items: center; min-height: 180px; padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.82rem; }
+    @media (max-width: 360px) {
+      .tab { font-size: 0.7rem; padding-left: 2px; padding-right: 2px; }
+      .main { padding: 12px; }
+    }
+    .summary-card { background: linear-gradient(135deg, var(--bg-card), var(--bg-tertiary)); }
+    .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .summary-item { padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+    .summary-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .summary-value { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
+    .converter-form { display: flex; flex-direction: column; gap: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); }
+    .form-input, .form-select { width: 100%; padding: 12px 14px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1rem; transition: var(--transition); }
+    .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.15); }
+    .form-input::placeholder { color: var(--text-muted); }
+    .converter-result { background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; }
+    .result-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+    .result-row:last-child { border-bottom: none; }
+    .result-label { font-size: 0.8rem; color: var(--text-secondary); }
+    .result-value { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
+    .result-value.official { color: var(--accent-secondary); } .result-value.informal { color: var(--accent-primary); } .result-value.gap { color: var(--accent-warning); }
+    .alerts-list { display: flex; flex-direction: column; gap: 10px; }
+    .alert-item { display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-md); transition: var(--transition); }
+    .alert-item:hover { border-color: var(--accent-primary); }
+    .alert-info { display: flex; flex-direction: column; gap: 4px; }
+    .alert-currency { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
+    .alert-condition { font-size: 0.75rem; color: var(--text-secondary); }
+    .alert-threshold { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; color: var(--accent-warning); }
+    .alert-actions { display: flex; gap: 8px; }
+    .btn-small { padding: 8px 12px; font-size: 0.75rem; font-weight: 500; border-radius: var(--radius-sm); border: none; cursor: pointer; transition: var(--transition); }
+    .btn-danger { background: rgba(255, 68, 102, 0.15); color: var(--accent-danger); }
+    .btn-danger:hover { background: var(--accent-danger); color: white; }
+    .btn-primary { background: var(--accent-primary); color: var(--bg-primary); }
+    .btn-primary:hover { background: #00e8bb; transform: translateY(-1px); }
+    .btn-secondary { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color); }
+    .btn-secondary:hover { border-color: var(--accent-primary); }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state h3 { font-size: 1rem; color: var(--text-secondary); margin-bottom: 8px; }
+    .empty-state p { font-size: 0.85rem; max-width: 280px; margin: 0 auto 20px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; animation: fadeIn 0.2s ease; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 24px; width: 100%; max-width: 420px; max-height: min(85vh, 680px); overflow-y: auto; animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .modal-title { font-size: 1.1rem; font-weight: 600; }
+    .modal-close { width: 36px; height: 36px; border: none; background: var(--bg-tertiary); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); cursor: pointer; transition: var(--transition); }
+    .modal-close:hover { background: var(--bg-card); color: var(--text-primary); }
+    .modal-form { display: flex; flex-direction: column; gap: 16px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .loading { display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--text-muted); }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 1s linear infinite; margin-right: 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 20px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-lg); z-index: 1001; opacity: 0; transition: all 0.3s ease; max-width: 90vw; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { border-left: 4px solid var(--accent-danger); } .toast.success { border-left: 4px solid var(--accent-primary); } .toast.warning { border-left: 4px solid var(--accent-warning); }
+    .toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .toast-message { font-size: 0.85rem; color: var(--text-primary); }
+    .footer { padding: 20px 16px; text-align: center; color: var(--text-muted); font-size: 0.75rem; border-top: 1px solid var(--border-color); background: var(--bg-secondary); }
+    .footer-links { display: flex; justify-content: center; gap: 20px; margin-top: 8px; }
+    .footer-links a { color: var(--text-secondary); text-decoration: none; transition: var(--transition); }
+    .footer-links a:hover { color: var(--accent-primary); }
+    .footer-links a[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+    .modal-copy { color: var(--text-secondary); font-size: .88rem; line-height: 1.6; white-space: pre-line; }
+    @media (max-width: 480px) { .rates-grid { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } .form-row-3 { grid-template-columns: 1fr; } .summary-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-content">
+        <a href="#" class="logo"><div class="logo-icon">💱</div><span class="logo-text">El Tasero</span><span class="logo-badge">Mini App</span></a>
+        <div class="header-actions">
+          <button class="btn-icon" id="refreshBtn" aria-label="Actualizar tasas"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
+          <button class="btn-icon" id="themeBtn" aria-label="Cambiar tema"><svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></button>
+        </div>
+      </div>
+    </header>
+    <main class="main" id="main">
+      <div class="status-bar" id="statusBar">
+        <div class="status-item"><span class="status-dot" id="statusOfficial"></span><span>BCC</span></div>
+        <div class="status-item"><span class="status-dot" id="statusInformal"></span><span>elTOQUE</span></div>
+        <div class="status-item"><span class="status-dot" id="statusAI" title="Estado de IA pendiente de confirmación"></span><span id="statusAIText">IA</span></div>
+        <div class="status-item"><span id="lastUpdate">--:--</span></div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Secciones principales">
+        <button class="tab active" id="tab-tasas" type="button" role="tab" aria-selected="true" aria-controls="panel-tasas" tabindex="0" data-tab="tasas">📊 Tasas</button>
+        <button class="tab" id="tab-graficos" type="button" role="tab" aria-selected="false" aria-controls="panel-graficos" tabindex="-1" data-tab="graficos">📈 Gráficos</button>
+        <button class="tab" id="tab-cambio" type="button" role="tab" aria-selected="false" aria-controls="panel-cambio" tabindex="-1" data-tab="cambio">🔄 Cambio</button>
+        <button class="tab" id="tab-alertas" type="button" role="tab" aria-selected="false" aria-controls="panel-alertas" tabindex="-1" data-tab="alertas">🔔 Alertas</button>
+      </nav>
+      <section class="tab-panel active" role="tabpanel" id="panel-tasas" aria-labelledby="tab-tasas" tabindex="0">
+        <div class="card summary-card"><div class="card-header"><span class="card-title">Resumen del Mercado</span><span class="card-badge spread">Brecha</span></div><div class="summary-grid" id="summaryGrid"><div class="summary-item"><div class="summary-label">USD Spread</div><div class="summary-value" id="spreadUSD">--</div></div><div class="summary-item"><div class="summary-label">EUR Spread</div><div class="summary-value" id="spreadEUR">--</div></div><div class="summary-item"><div class="summary-label">MLC Spread</div><div class="summary-value" id="spreadMLC">--</div></div><div class="summary-item"><div class="summary-label">Variación USD</div><div class="summary-value" id="changeUSD">--</div></div></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Tasas de Cambio</span><span class="card-badge">CUP por unidad</span></div><div class="rates-grid" id="ratesGrid"></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Fuentes de Datos</span></div><div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem;"><div style="display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--bg-tertiary); border-radius: var(--radius-sm);"><span class="status-dot" id="srcOfficial"></span><span style="flex: 1;"><strong>Banco Central de Cuba</strong> - Tasa oficial</span><span id="srcOfficialText" style="color: var(--text-muted); font-size: 0.7rem;">Sin verificar</span></div><div style="display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--bg-tertiary); border-radius: var(--radius-sm);"><span class="status-dot" id="srcInformal"></span><span style="flex: 1;"><strong>elTOQUE (TRMI)</strong> - Tasa informal</span><span id="srcInformalText" style="color: var(--text-muted); font-size: 0.7rem;">Sin verificar</span></div></div></div>
+      </section>
+      <section class="tab-panel" role="tabpanel" id="panel-graficos" aria-labelledby="tab-graficos" tabindex="0">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">El dólar en Cuba: mercado informal vs. tasa oficial</span>
+            <span class="card-badge">Historial D1</span>
+          </div>
+          <p class="chart-intro" id="chartSubtitle">CUP por USD · Fuentes: mercado informal y BCC · Datos históricos compartidos desde D1.</p>
+          <div class="chart-controls">
+            <label for="chartCurrency">Divisa</label>
+            <select class="chart-select" id="chartCurrency" aria-label="Seleccionar divisa para el gráfico">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="MLC">MLC</option>
+            </select>
+            <label for="chartPeriod">Período</label>
+            <select class="chart-select" id="chartPeriod" aria-label="Seleccionar período del historial">
+              <option value="24h">24 horas</option>
+              <option value="7d" selected>7 días</option>
+              <option value="30d">30 días</option>
+              <option value="90d">90 días</option>
+            </select>
+          </div>
+          <div class="chart-current" id="chartCurrent" aria-live="polite">
+            <div class="chart-current-item"><span class="chart-current-label">Oficial</span><span class="chart-current-value">-- CUP</span></div>
+            <div class="chart-current-item"><span class="chart-current-label">Informal</span><span class="chart-current-value">-- CUP</span></div>
+          </div>
+          <div class="chart-wrap" id="trendChart" role="img" aria-label="Gráfico de evolución de tasas"></div>
+          <p class="chart-status" id="chartSpreadStatus" aria-live="polite">La brecha aparecerá cuando haya suficientes observaciones.</p>
+          <p class="chart-status" id="chartStatus" aria-live="polite">Esperando las primeras lecturas del mercado.</p>
+        </div>
+      </section>
+      <section class="tab-panel" role="tabpanel" id="panel-cambio" aria-labelledby="tab-cambio" tabindex="0">
+        <div class="card"><div class="card-header"><span class="card-title">Conversor de Divisas</span><span class="card-badge">Tiempo real</span></div><form class="converter-form" id="converterForm"><div class="form-row"><div class="form-group"><label class="form-label" for="amount">Cantidad</label><input type="number" class="form-input" id="amount" placeholder="100" min="0.01" step="0.01" required></div><div class="form-group"><label class="form-label" for="fromCurrency">De</label><select class="form-select" id="fromCurrency" required><option value="USD">USD</option><option value="EUR">EUR</option><option value="MLC">MLC</option><option value="CUP">CUP</option></select></div></div><div class="form-row"><div class="form-group" style="grid-column: 1 / -1;"><label class="form-label" for="toCurrency">A</label><select class="form-select" id="toCurrency" required><option value="CUP" selected>CUP</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="MLC">MLC</option></select></div></div><button type="submit" class="btn-primary btn-small" style="width: 100%; padding: 14px; font-size: 0.9rem;">Convertir</button></form><div class="converter-result" id="converterResult" style="display: none;"><div class="result-row"><span class="result-label">Tasa Oficial</span><span class="result-value official" id="resOfficial">--</span></div><div class="result-row"><span class="result-label">Tasa Informal</span><span class="result-value informal" id="resInformal">--</span></div><div class="result-row"><span class="result-label">Resultado Oficial</span><span class="result-value official" id="resOfficialVal">--</span></div><div class="result-row"><span class="result-label">Resultado Informal</span><span class="result-value informal" id="resInformalVal">--</span></div><div class="result-row"><span class="result-label">Diferencia (oficial − informal)</span><span class="result-value gap" id="resGap">--</span></div></div></div>
+      </section>
+      <section class="tab-panel" role="tabpanel" id="panel-alertas" aria-labelledby="tab-alertas" tabindex="0">
+        <div class="card"><div class="card-header"><span class="card-title">Mis Alertas</span><button class="btn-primary btn-small" id="createAlertBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: -2px;"><path d="M12 5v14M5 12h14"/></svg>Nueva Alerta</button></div><div class="alerts-list" id="alertsList"></div></div>
+      </section>
+    </main>
+    <footer class="footer"><p>El Tasero — Tasas de cambio Cuba</p><div class="footer-links"><a href="#" id="aboutLink">Acerca de</a><a href="#" id="privacyLink">Privacidad</a><a href="#" id="sourceLink" title="Repositorio pendiente de configurar">Código fuente</a></div></footer>
+  </div>
+  <div class="modal-overlay" id="alertModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-header"><h2 class="modal-title" id="modalTitle">Crear Alerta</h2><button class="modal-close" id="modalClose" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><form class="modal-form" id="alertForm"><div class="form-row-3"><div class="form-group"><label class="form-label" for="alertCurrency">Divisa</label><select class="form-select" id="alertCurrency" required><option value="USD">USD</option><option value="EUR">EUR</option><option value="MLC">MLC</option></select></div><div class="form-group"><label class="form-label" for="alertOperator">Condición</label><select class="form-select" id="alertOperator" required><option value="above">Por encima de</option><option value="below">Por debajo de</option><option value="crosses">Cruza</option></select></div><div class="form-group"><label class="form-label" for="alertThreshold">Umbral (CUP)</label><input type="number" class="form-input" id="alertThreshold" placeholder="300" min="0.01" step="0.01" required></div></div><div class="modal-actions"><button type="button" class="btn-secondary btn-small" id="modalCancel">Cancelar</button><button type="submit" class="btn-primary btn-small" id="alertSubmitBtn">Crear</button></div><p class="form-feedback" id="alertFormFeedback" role="status" aria-live="polite"></p></form></div></div>
+  <div class="modal-overlay" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" hidden><div class="modal"><div class="modal-header"><h2 class="modal-title" id="infoModalTitle">Información</h2><button class="modal-close" id="infoModalClose" aria-label="Cerrar" type="button">×</button></div><p class="modal-copy" id="infoModalText"></p><div class="modal-actions"><button class="btn-primary btn-small" id="infoModalOk" type="button">Cerrar</button></div></div></div>
+  <div class="toast" id="toast" role="alert" aria-live="polite"><svg class="toast-icon" id="toastIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span class="toast-message" id="toastMessage"></span></div>
+  <script>
+    (() => {
+      'use strict';
+      if (window.__EL_TASERO_MINIAPP_INITIALIZED__) return;
+      window.__EL_TASERO_MINIAPP_INITIALIZED__ = true;
+
+      const CONFIG = {
+        API_BASE: 'https://cuba-rates-worker.sergioemilioespinosaperez.workers.dev',
+        REFRESH_INTERVAL: 60000,
+        REQUEST_TIMEOUT_MS: 12000,
+        STALE_AFTER_MS: 15 * 60 * 1000,
+      };
+      const CURRENCIES = ['USD', 'EUR', 'MLC'];
+      const $ = (id) => document.getElementById(id);
+      function listen(id, eventName, handler) { const element = $(id); if (element) element.addEventListener(eventName, handler); }
+      function getTelegramWebApp() { return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null; }
+      const state = { rates: [], updatedAt: null, notice: null, history: [], dashboardHistory: [], historyLoading: false, historyMaxGapMs: 10 * 60 * 1000, historyPeriod: '7d', historyCurrency: 'USD', timer: null, lastError: null };
+
+      function num(value) {
+        if (value === null || value === undefined || value === '') return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+      }
+      function money(value, digits) {
+        const n = num(value);
+        if (n === null) return 'No disponible';
+        return n.toLocaleString('es-CU', { minimumFractionDigits: 0, maximumFractionDigits: digits === undefined ? 2 : digits });
+      }
+      function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+          return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+        });
+      }
+      function toast(message, type) {
+        const el = $('toast');
+        if (!el) return;
+        $('toastMessage').textContent = message;
+        el.className = 'toast show ' + (type || 'info');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => { el.className = 'toast'; }, 4000);
+      }
+      function apiUrl(path) {
+        return CONFIG.API_BASE.replace(/\/$/, '') + path;
+      }
+      async function api(path, options) {
+        const opts = Object.assign({ method: 'GET', headers: {} }, options || {});
+        opts.headers = Object.assign({ 'Accept': 'application/json' }, opts.headers || {});
+        if (opts.body && typeof opts.body !== 'string') {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(opts.body);
+        }
+        if (typeof fetch !== 'function') throw new Error('Este navegador no admite solicitudes seguras. Actualiza Telegram o el navegador del teléfono.');
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS) : null;
+        if (controller) opts.signal = controller.signal;
+        try {
+          const response = await fetch(apiUrl(path), opts);
+          const text = await response.text();
+          let data = null;
+          if (text) { try { data = JSON.parse(text); } catch (_) { data = { detail: text.slice(0, 300) }; } }
+          if (!response.ok) {
+            const message = data && (data.detail || data.message || data.error) ? (data.detail || data.message || data.error) : ('Error HTTP ' + response.status);
+            const error = new Error(message);
+            error.status = response.status;
+            error.code = data && data.code ? data.code : null;
+            throw error;
+          }
+          return data;
+        } catch (error) {
+          if (error && error.name === 'AbortError') throw new Error('La solicitud tardó demasiado. Comprueba tu conexión.');
+          throw error;
+        } finally { if (timeout !== null) clearTimeout(timeout); }
+      }
+      function getInitData() {
+        // Telegram entrega initData como query string ya firmado: enviarlo sin
+        // parsearlo, reconstruirlo, decodificarlo ni usar initDataUnsafe.
+        const telegram = getTelegramWebApp();
+        return telegram && typeof telegram.initData === 'string' ? telegram.initData : '';
+      }
+      function authHeaders() {
+        const initData = getInitData();
+        if (!initData) throw new Error('Abre El Tasero desde el botón del bot en Telegram para usar las alertas.');
+        return { 'X-Telegram-Init-Data': initData };
+      }
+      function setDot(id, status) {
+        const el = $(id); if (!el) return;
+        el.className = 'status-dot' + (status ? ' ' + status : '');
+      }
+      function setAIStatus(status, detail) {
+        const dot = $('statusAI');
+        const label = $('statusAIText');
+        if (status === true) {
+          setDot('statusAI', 'online');
+          if (dot) dot.title = 'IA configurada y disponible para generar contenido';
+          if (label) label.textContent = 'IA activa';
+        } else if (status === false) {
+          setDot('statusAI', 'offline');
+          if (dot) dot.title = detail || 'El Worker no tiene NVIDIA_API_KEY configurada';
+          if (label) label.textContent = 'IA inactiva';
+        } else {
+          // Estado neutro, igual que BCC y elTOQUE antes de recibir su primera comprobación.
+          // No pintar amarillo ni mostrar "sin verificar" durante la carga o ante un fallo de red.
+          setDot('statusAI', '');
+          if (dot) dot.title = detail || 'Estado de IA pendiente de confirmación';
+          if (label) label.textContent = 'IA';
+        }
+      }
+      async function refreshAIStatus() {
+        try {
+          const health = await api('/health', { cache: 'no-store' });
+          if (!health || typeof health.aiConfigured !== 'boolean') {
+            throw new Error('El endpoint /health no devolvió aiConfigured');
+          }
+          setAIStatus(health.aiConfigured);
+          return health.aiConfigured;
+        } catch (error) {
+          console.warn('No se pudo verificar el estado de IA:', error.message);
+          setAIStatus(null, error.message);
+          return null;
+        }
+      }
+      function setStatus(official, informal, updatedAt) {
+        setDot('statusOfficial', official ? 'online' : 'warning');
+        setDot('statusInformal', informal ? 'online' : 'warning');
+        setDot('srcOfficial', official ? 'online' : 'warning');
+        setDot('srcInformal', informal ? 'online' : 'warning');
+        if ($('srcOfficialText')) $('srcOfficialText').textContent = official ? 'Disponible' : 'Sin datos';
+        if ($('srcInformalText')) $('srcInformalText').textContent = informal ? 'Disponible' : 'Sin datos';
+        if ($('lastUpdate')) $('lastUpdate').textContent = updatedAt ? new Date(updatedAt).toLocaleTimeString('es-CU', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+      }
+      // El historial de gráficos procede de D1. No se recorta ni depende del
+      // almacenamiento local del navegador/dispositivo.
+      async function loadHistory() {
+        const currency = $('chartCurrency') ? $('chartCurrency').value : 'USD';
+        const period = $('chartPeriod') ? $('chartPeriod').value : '7d';
+        state.historyCurrency = currency;
+        state.historyPeriod = period;
+        state.historyLoading = true;
+        if ($('chartStatus')) $('chartStatus').textContent = 'Cargando historial persistente…';
+        try {
+          const payload = await api('/api/history?currency=' + encodeURIComponent(currency) + '&period=' + encodeURIComponent(period));
+          if (!payload || !Array.isArray(payload.points)) throw new Error('El servidor devolvió un historial con formato inesperado.');
+          state.historyMaxGapMs = Math.max(10 * 60 * 1000, Number(payload.max_gap_seconds || 600) * 1000);
+          state.history = payload.points.map(point => ({
+            t: Date.parse(point.timestamp),
+            official: num(point.official),
+            informal: num(point.informal)
+          })).filter(point => Number.isFinite(point.t) && (point.official !== null || point.informal !== null));
+          renderChart();
+          if (state.history.length < 2 && $('chartStatus')) $('chartStatus').textContent = state.history.length + ' puntos históricos · ' + periodLabel(period) + ' · datos compartidos desde D1; hacen falta al menos dos para trazar una tendencia.';
+        } catch (error) {
+          state.history = [];
+          const host = $('trendChart');
+          if (host) host.innerHTML = '<div class="chart-empty">No se pudo cargar el historial del servidor. Comprueba la conexión e inténtalo de nuevo.</div>';
+          if ($('chartStatus')) $('chartStatus').textContent = 'Error al consultar el historial: ' + error.message;
+        } finally {
+          state.historyLoading = false;
+        }
+      }
+      function periodLabel(period) {
+        return ({ '24h': '24 horas', '7d': '7 días', '30d': '30 días', '90d': '90 días', 'all': '90 días' })[period] || period;
+      }
+      async function loadDashboardHistory() {
+        try {
+          const payload = await api('/api/history?currency=USD&period=24h');
+          state.dashboardHistory = Array.isArray(payload && payload.points) ? payload.points.map(point => ({
+            t: Date.parse(point.timestamp), informal: num(point.informal)
+          })).filter(point => Number.isFinite(point.t) && point.informal !== null) : [];
+          renderRates();
+        } catch (error) {
+          console.warn('No se pudo cargar la variación histórica de USD:', error.message);
+        }
+      }
+      function findRate(currency) { return state.rates.find(x => x.currency === currency) || { currency, official: null, informal: null, spread_absolute: null, spread_percentage: null }; }
+      function renderRates() {
+        const grid = $('ratesGrid'); if (!grid) return;
+        grid.innerHTML = CURRENCIES.map(currency => {
+          const r = findRate(currency);
+          return '<div class="rate-card"><div class="rate-currency">' + currency + '</div><div class="rate-values">' +
+            '<div class="rate-quote"><span class="rate-quote-label">Oficial</span><span class="rate-quote-value">' + money(r.official) + '</span></div>' +
+            '<div class="rate-quote"><span class="rate-quote-label">Informal</span><span class="rate-quote-value">' + money(r.informal) + '</span></div></div>' +
+            '<div class="rate-spread">Brecha: ' + (num(r.spread_absolute) === null ? 'No disponible' : money(r.spread_absolute) + ' CUP') +
+            (num(r.spread_percentage) === null ? '' : ' (' + money(r.spread_percentage) + '%)') + '</div></div>';
+        }).join('');
+        CURRENCIES.forEach(currency => {
+          const r = findRate(currency); const el = $('spread' + currency);
+          if (el) el.textContent = num(r.spread_absolute) === null ? '--' : money(r.spread_absolute) + ' CUP';
+        });
+        const change = $('changeUSD');
+        if (change) {
+          const rows = state.dashboardHistory.filter(x => num(x.informal) !== null);
+          const now = num(findRate('USD').informal);
+          const first = rows.length ? num(rows[0].informal) : null;
+          if (now !== null && first !== null && first !== 0) {
+            const pct = (now - first) / first * 100;
+            change.textContent = (pct > 0 ? '+' : '') + money(pct) + '%';
+          } else change.textContent = '--';
+        }
+      }
+      function renderSpread() {
+        const host = $('spreadChart'); if (!host) return;
+        const values = CURRENCIES.map(c => ({ currency: c, spread: num(findRate(c).spread_percentage), absolute: num(findRate(c).spread_absolute) }));
+        const max = Math.max(1, ...values.map(x => Math.abs(x.spread || 0)));
+        host.innerHTML = values.map(x => {
+          const pct = x.spread === null ? null : Math.max(0, Math.min(100, Math.abs(x.spread) / max * 100));
+          return '<div><div class="spread-row-head"><strong>' + x.currency + '</strong><span>' + (x.spread === null ? 'Sin datos' : money(x.absolute) + ' CUP · ' + money(x.spread) + '%') + '</span></div>' +
+            '<div class="spread-track"><div class="spread-fill" style="width:' + (pct === null ? 0 : pct) + '%"></div></div></div>';
+        }).join('');
+      }
+      function renderChart() {
+        const host = $('trendChart'); if (!host) return;
+        const currency = $('chartCurrency') ? $('chartCurrency').value : 'USD';
+        const rows = state.history.map(x => ({ t: Number(x.t), o: num(x.official), i: num(x.informal) }))
+          .filter(x => Number.isFinite(x.t) && (x.o !== null || x.i !== null));
+        const current = findRate(currency);
+        if ($('chartTitle')) $('chartTitle').textContent = (currency === 'USD' ? 'El dólar' : currency === 'EUR' ? 'El euro' : 'MLC') + ' en Cuba: mercado informal vs. tasa oficial';
+        if ($('chartSubtitle')) $('chartSubtitle').textContent = 'CUP por ' + currency + ' · Fuentes: mercado informal / BCC · ' + periodLabel(state.historyPeriod || '7d');
+        if ($('chartCurrent')) $('chartCurrent').innerHTML = '<div class="chart-current-item"><span class="chart-current-label">Oficial · BCC</span><span class="chart-current-value">' + money(current.official) + ' CUP</span></div><div class="chart-current-item"><span class="chart-current-label">Informal</span><span class="chart-current-value">' + money(current.informal) + ' CUP</span></div>';
+        if (rows.length < 2) {
+          host.innerHTML = '<div class="chart-empty">Todavía no hay suficientes observaciones históricas para dibujar las tendencias.</div>';
+          if ($('chartSpreadStatus')) $('chartSpreadStatus').textContent = 'La brecha se mostrará cuando haya suficientes observaciones.';
+          if (!$('chartStatus') || !state.historyLoading) { if ($('chartStatus')) $('chartStatus').textContent = rows.length ? 'Una observación disponible; se necesita otra para mostrar la tendencia.' : 'No hay observaciones para este período.'; }
+          return;
+        }
+        const W = 600, H = 184, L = 52, R = 54, T = 10, B = 25, plotW = W-L-R, plotH = H-T-B;
+        const firstTimestamp = rows[0].t, lastTimestamp = rows[rows.length - 1].t;
+        const elapsed = Math.max(1, lastTimestamp - firstTimestamp);
+        const x = idx => L + (rows[idx].t - firstTimestamp) * plotW / elapsed;
+        const dateOptions = rows[rows.length-1].t - rows[0].t > 24*60*60*1000 ? { day:'2-digit', month:'2-digit' } : { hour:'2-digit', minute:'2-digit' };
+        const start = new Date(rows[0].t).toLocaleString('es-CU', dateOptions);
+        const end = new Date(rows[rows.length-1].t).toLocaleString('es-CU', dateOptions);
+        const xLabels = '<text class="chart-axis-text" x="' + L + '" y="' + (H-5) + '">' + esc(start) + '</text><text class="chart-axis-text" x="' + (W-R) + '" y="' + (H-5) + '" text-anchor="end">' + esc(end) + '</text>';
+        const informalMax = Math.max(1, ...rows.map(r => r.i).filter(v => v !== null));
+        const officialMax = Math.max(1, ...rows.map(r => r.o).filter(v => v !== null));
+        const yi = val => T + (informalMax-val)*plotH/informalMax;
+        const yo = val => T + (officialMax-val)*plotH/officialMax;
+        function grid(y, max) {
+          let out = '';
+          for (let k=0;k<=4;k++) {
+            const val = max*k/4, yy = y(val);
+            out += '<line class="chart-grid-line" x1="' + L + '" y1="' + yy + '" x2="' + (W-R) + '" y2="' + yy + '"/><text class="chart-axis-text" x="' + (L-7) + '" y="' + (yy+3) + '" text-anchor="end">' + esc(money(val,0)) + '</text>';
+          }
+          return out;
+        }
+        // Área informal: se cierra en cero y mantiene huecos cuando faltan lecturas.
+        let area = '', informalLine = '', segment = [], previousInformalTime = null;
+        let gapCount = 0;
+        function closeSegment() {
+          if (!segment.length) return;
+          const first = segment[0], last = segment[segment.length-1];
+          area += 'M ' + x(first.idx) + ' ' + yi(0) + ' L ' + segment.map(p => x(p.idx) + ' ' + yi(p.value)).join(' L ') + ' L ' + x(last.idx) + ' ' + yi(0) + ' Z ';
+          segment = [];
+        }
+        rows.forEach((r, idx) => {
+          if (idx > 0 && r.t - rows[idx-1].t > state.historyMaxGapMs) gapCount++;
+          if (r.i === null || (previousInformalTime !== null && r.t - previousInformalTime > state.historyMaxGapMs)) {
+            closeSegment();
+          }
+          if (r.i === null) { previousInformalTime = null; return; }
+          segment.push({ idx, value: r.i });
+          informalLine += (segment.length > 1 && previousInformalTime !== null ? ' L ' : ' M ') + x(idx).toFixed(2) + ' ' + yi(r.i).toFixed(2);
+          previousInformalTime = r.t;
+        });
+        closeSegment();
+        // Línea oficial escalonada: corta la línea donde faltan capturas prolongadas.
+        let officialPath = '', previousOfficialTime = null, lastOfficial = null;
+        rows.forEach((r, idx) => {
+          if (r.o === null) { previousOfficialTime = null; return; }
+          const px = x(idx), py = yo(r.o);
+          if (previousOfficialTime === null || r.t - previousOfficialTime > state.historyMaxGapMs) officialPath += ' M ' + px.toFixed(2) + ' ' + py.toFixed(2);
+          else officialPath += ' H ' + px.toFixed(2) + ' V ' + py.toFixed(2);
+          previousOfficialTime = r.t; lastOfficial = { x:px, y:py, value:r.o };
+        });
+        let lastInformal = null;
+        for (let idx=rows.length-1;idx>=0;idx--) if (rows[idx].i !== null) { lastInformal = { x:x(idx), y:yi(rows[idx].i), value:rows[idx].i }; break; }
+        const informalSvg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución de la tasa informal de ' + currency + ', eje vertical propio desde cero">' + grid(yi, informalMax) + '<path class="chart-area-informal" d="' + area + '"/><path class="chart-line-informal" d="' + informalLine + '"/>' + (lastInformal ? '<circle class="chart-last-dot-informal" cx="' + lastInformal.x + '" cy="' + lastInformal.y + '" r="4"/><text class="chart-axis-text" x="' + (W-R+5) + '" y="' + (lastInformal.y+3) + '">' + esc(money(lastInformal.value,0)) + '</text>' : '') + '</svg>';
+        const officialSvg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución escalonada de la tasa oficial de ' + currency + ', eje vertical propio desde cero">' + grid(yo, officialMax) + '<path class="chart-line-official" d="' + officialPath + '"/>' + (lastOfficial ? '<circle class="chart-last-dot-official" cx="' + lastOfficial.x + '" cy="' + lastOfficial.y + '" r="4"/><text class="chart-axis-text" x="' + (W-R+5) + '" y="' + (lastOfficial.y+3) + '">' + esc(money(lastOfficial.value,0)) + '</text>' : '') + xLabels + '</svg>';
+        host.innerHTML = '<section class="chart-panel"><h3 class="chart-panel-title"><span>Mercado informal</span><span class="chart-panel-value">' + money(lastInformal && lastInformal.value) + ' CUP</span></h3>' + informalSvg + '</section><section class="chart-panel"><h3 class="chart-panel-title"><span>Tasa oficial · BCC</span><span class="chart-panel-value">' + money(lastOfficial && lastOfficial.value) + ' CUP</span></h3>' + officialSvg + '</section>';
+        if ($('chartStatus')) $('chartStatus').textContent = rows.length + ' puntos del servidor · ' + (gapCount ? gapCount + ' interrupciones de captura; no se inventaron lecturas' : 'sin interrupciones prolongadas detectadas') + ' · ' + periodLabel(state.historyPeriod || '7d') + '.';
+        if (lastInformal && lastOfficial && $('chartSpreadStatus')) {
+          const paired = rows.filter(r => r.i !== null && r.o !== null);
+          const firstPair = paired[0], lastPair = paired[paired.length-1];
+          if (firstPair && lastPair) {
+            const firstGap = firstPair.i - firstPair.o;
+            const lastGap = lastPair.i - lastPair.o;
+            $('chartSpreadStatus').textContent = 'La brecha pasó de ' + money(firstGap) + ' a ' + money(lastGap) + ' CUP durante el período.';
+          } else $('chartSpreadStatus').textContent = 'Brecha actual: ' + money(lastInformal.value - lastOfficial.value) + ' CUP.';
+        }
+      }
+      function renderAll() { renderRates(); renderSpread(); renderChart(); }
+      async function refreshRates(force) {
+        if (state.loading) return;
+        state.loading = true;
+        if ($('refreshBtn')) $('refreshBtn').disabled = true;
+        try {
+          const payload = await api('/api/rates' + (force ? '?refresh=true' : ''));
+          if (!payload || !Array.isArray(payload.rates)) throw new Error('El servidor devolvió tasas con formato inesperado.');
+          state.rates = payload.rates.map(row => ({
+            currency: String(row.currency || '').toUpperCase(), official: num(row.official), informal: num(row.informal),
+            spread_absolute: num(row.spread_absolute), spread_percentage: num(row.spread_percentage)
+          })).filter(row => CURRENCIES.includes(row.currency));
+          state.updatedAt = payload.updated_at || new Date().toISOString();
+          state.notice = payload.notice || null;
+          state.lastError = null;
+          setStatus(Boolean(payload.has_official), Boolean(payload.has_informal), state.updatedAt);
+          renderAll();
+          if (state.notice) {
+            if ($('chartStatus')) $('chartStatus').textContent = state.notice;
+          }
+        } catch (error) {
+          state.lastError = error;
+          setDot('statusOfficial','offline'); setDot('statusInformal','offline');
+          if ($('chartStatus')) $('chartStatus').textContent = 'No se pudo actualizar: ' + error.message;
+          if (!state.rates.length && $('ratesGrid')) $('ratesGrid').innerHTML = '<div class="chart-empty">No se pudieron cargar las tasas. Comprueba tu conexión y pulsa actualizar.</div>';
+          toast('Error al cargar las tasas: ' + error.message, 'error');
+        } finally {
+          state.loading = false;
+          if ($('refreshBtn')) $('refreshBtn').disabled = false;
+        }
+      }
+      function activateTab(name) {
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          const active = btn.dataset.tab === name;
+          btn.classList.toggle('active', active); btn.setAttribute('aria-selected', active ? 'true' : 'false'); btn.tabIndex = active ? 0 : -1;
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === 'panel-' + name));
+        if (name === 'graficos') loadHistory();
+        if (name === 'alertas') loadAlerts();
+      }
+      function showInfo(title, message) {
+        if (!$('infoModal')) { toast(message, 'info'); return; }
+        $('infoModalTitle').textContent = title; $('infoModalText').textContent = message;
+        $('infoModal').hidden = false; $('infoModal').classList.add('active');
+      }
+      function closeInfo() { if ($('infoModal')) { $('infoModal').classList.remove('active'); $('infoModal').hidden = true; } }
+      function openAlertModal() {
+        if (!getInitData()) { toast('Abre la Mini App desde Telegram para crear alertas.', 'warning'); return; }
+        $('alertModal').classList.add('active'); $('alertModal').setAttribute('aria-hidden','false');
+      }
+      function closeAlertModal() { $('alertModal').classList.remove('active'); $('alertModal').setAttribute('aria-hidden','true'); }
+      function operatorText(operator) { return operator === 'above' ? 'Por encima de' : operator === 'below' ? 'Por debajo de' : 'Cruza'; }
+      async function loadAlerts() {
+        const host = $('alertsList'); if (!host) return;
+        if (!getInitData()) { host.innerHTML = '<div class="empty-state"><h3>Alertas de Telegram</h3><p>Abre esta Mini App desde el bot de Telegram para consultar y gestionar tus alertas.</p></div>'; return; }
+        host.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando alertas…</div>';
+        try {
+          const alerts = await api('/api/alerts', { headers: authHeaders() });
+          if (!Array.isArray(alerts)) throw new Error('Formato de alertas inesperado.');
+          if (!alerts.length) { host.innerHTML = '<div class="empty-state"><h3>No tienes alertas</h3><p>Crea una alerta para recibir un mensaje cuando la tasa alcance tu umbral.</p></div>'; return; }
+          host.innerHTML = alerts.map(a => '<div class="alert-item"><div class="alert-info"><span class="alert-currency">' + esc(a.currency) + '</span><span class="alert-condition">' + esc(operatorText(a.operator)) + '</span><span class="alert-threshold">' + money(a.threshold) + ' CUP</span></div><div class="alert-actions"><button class="btn-small btn-danger" type="button" data-delete-alert="' + esc(a.id) + '">Eliminar</button></div></div>').join('');
+        } catch (error) {
+          host.innerHTML = '<div class="empty-state"><h3>No se pudieron cargar las alertas</h3><p>' + esc(error.message) + '</p><button class="btn-secondary btn-small" id="retryAlerts" type="button">Reintentar</button></div>';
+        }
+      }
+      async function submitAlert(event) {
+        event.preventDefault();
+        const feedback = $('alertFormFeedback'); const button = $('alertSubmitBtn');
+        const body = { currency: $('alertCurrency').value, operator: $('alertOperator').value, threshold: Number($('alertThreshold').value) };
+        if (!Number.isFinite(body.threshold) || body.threshold <= 0) { feedback.textContent = 'Introduce un umbral mayor que cero.'; return; }
+        button.disabled = true; feedback.textContent = 'Creando alerta…';
+        try {
+          await api('/api/alerts', { method: 'POST', headers: authHeaders(), body });
+          feedback.textContent = 'Alerta creada correctamente.'; toast('Alerta creada.', 'success'); closeAlertModal(); $('alertForm').reset(); await loadAlerts();
+        } catch (error) { feedback.textContent = error.message; toast(error.message, 'error'); }
+        finally { button.disabled = false; }
+      }
+      async function deleteAlert(id) {
+        if (!confirm('¿Eliminar esta alerta?')) return;
+        try { await api('/api/alerts/' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() }); toast('Alerta eliminada.', 'success'); await loadAlerts(); }
+        catch (error) { toast('No se pudo eliminar: ' + error.message, 'error'); }
+      }
+      async function convert(event) {
+        event.preventDefault();
+        const amount = Number($('amount').value), from = $('fromCurrency').value, to = $('toCurrency').value;
+        if (!Number.isFinite(amount) || amount <= 0) { toast('Introduce una cantidad válida.', 'warning'); return; }
+        if (from === to) { toast('Selecciona dos divisas diferentes.', 'warning'); return; }
+        try {
+          const result = await api('/api/convert', { method: 'POST', body: { amount, from_currency: from, to_currency: to } });
+          $('converterResult').style.display = 'block';
+          $('resOfficial').textContent = result.official_rate === null ? 'No disponible' : money(result.official_rate) + ' CUP';
+          $('resInformal').textContent = result.informal_rate === null ? 'No disponible' : money(result.informal_rate) + ' CUP';
+          $('resOfficialVal').textContent = result.official_value === null ? 'No disponible' : money(result.official_value) + ' ' + to;
+          $('resInformalVal').textContent = result.informal_value === null ? 'No disponible' : money(result.informal_value) + ' ' + to;
+          $('resGap').textContent = result.gap === null ? 'No disponible' : money(result.gap) + ' ' + to;
+        } catch (error) { toast('No se pudo convertir: ' + error.message, 'error'); }
+      }
+      function initTheme() {
+        let theme = 'dark'; try { theme = localStorage.getItem('eltasero-theme') || 'dark'; } catch (_) {}
+        document.documentElement.dataset.theme = theme;
+        listen('themeBtn', 'click', () => {
+          const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+          document.documentElement.dataset.theme = next; try { localStorage.setItem('eltasero-theme', next); } catch (_) {}
+        });
+      }
+      function init() {
+        const telegram = getTelegramWebApp();
+        if (telegram) {
+          try { if (typeof telegram.ready === 'function') telegram.ready(); } catch (_) {}
+          try { if (typeof telegram.expand === 'function') telegram.expand(); } catch (_) {}
+        }
+        initTheme();
+        refreshAIStatus();
+        setInterval(refreshAIStatus, 60000);
+        document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+        listen('refreshBtn', 'click', () => refreshRates(true));
+        listen('chartCurrency', 'change', loadHistory);
+        listen('chartPeriod', 'change', loadHistory);
+        listen('converterForm', 'submit', convert);
+        listen('createAlertBtn', 'click', openAlertModal);
+        listen('alertForm', 'submit', submitAlert);
+        listen('modalClose', 'click', closeAlertModal);
+        listen('modalCancel', 'click', closeAlertModal);
+        listen('alertModal', 'click', e => { if (e.target === $('alertModal')) closeAlertModal(); });
+        listen('infoModalClose', 'click', closeInfo);
+        listen('infoModalOk', 'click', closeInfo);
+        listen('infoModal', 'click', e => { if (e.target === $('infoModal')) closeInfo(); });
+        listen('alertsList', 'click', e => {
+          const target = e.target && e.target.closest ? e.target : (e.target && e.target.parentElement);
+          if (!target || !target.closest) return;
+          const del = target.closest('[data-delete-alert]');
+          if (del) { deleteAlert(del.getAttribute('data-delete-alert')); return; }
+          if (target.id === 'retryAlerts') loadAlerts();
+        });
+        listen('aboutLink', 'click', e => { e.preventDefault(); showInfo('Acerca de El Tasero', 'El Tasero muestra tasas de cambio oficiales e informales para USD, EUR y MLC. Las tasas pueden variar y deben verificarse antes de realizar una operación.'); });
+        listen('privacyLink', 'click', e => { e.preventDefault(); showInfo('Privacidad', 'Las alertas se solicitan con los datos de inicio de Telegram (initData), que el servidor valida. No compartas el enlace de sesión ni datos de autenticación.'); });
+        listen('sourceLink', 'click', e => { e.preventDefault(); toast('El enlace al código fuente aún no está configurado.', 'info'); });
+        refreshRates(false);
+        loadDashboardHistory();
+        state.timer = setInterval(() => refreshRates(false), CONFIG.REFRESH_INTERVAL);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            refreshRates(false);
+            refreshAIStatus();
+          }
+        });
+        // El SDK de Telegram se carga en paralelo; vuelve a marcar ready cuando exista.
+        window.addEventListener('load', () => {
+          const webApp = getTelegramWebApp();
+          if (webApp) { try { if (typeof webApp.ready === 'function') webApp.ready(); if (typeof webApp.expand === 'function') webApp.expand(); } catch (_) {} }
+        }, { once: true });
+      }
+      function boot() {
+        try { init(); }
+        catch (error) {
+          console.error('Error inicializando El Tasero:', error);
+          const grid = $('ratesGrid');
+          if (grid) grid.innerHTML = '<div class="chart-empty">No se pudo iniciar la aplicación en este navegador. Actualiza Telegram o abre la Mini App en una versión más reciente.</div>';
+          const status = $('chartStatus');
+          if (status) status.textContent = 'Error de inicialización: ' + (error && error.message ? error.message : 'desconocido');
+        }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
+    })();
+  </script>
+</body>
+</html>
