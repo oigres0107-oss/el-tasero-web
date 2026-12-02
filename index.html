@@ -6,7 +6,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <meta name="description" content="Tasas de cambio CUP/USD/EUR/MLC - Oficial vs Informal">
   <meta name="theme-color" content="#1a1a2e">
-  <meta name="eltasero-build" content="20261201-5">
+  <meta name="eltasero-build" content="20261202-6">
   <title>El Tasero - Tasas de Cambio Cuba</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💱</text></svg>">
   <style>
@@ -91,7 +91,7 @@
     .chart-grid-line { stroke: var(--border-color); stroke-width: 1; stroke-dasharray: 3 4; }
     .chart-axis-text { fill: var(--text-muted); font: 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
     .chart-line-official { fill: none; stroke: #3986d7; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: round; }
-    .chart-line-informal { fill: none; stroke: #e58a36; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-line-informal { fill: none; stroke: #e58a36; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }\n    .chart-svg circle[fill="currentColor"] { opacity: .72; stroke: var(--bg-secondary); stroke-width: 1; }
     .chart-area-informal { fill: rgba(229,138,54,.16); stroke: none; }
     .chart-last-dot-official { fill: #3986d7; stroke: var(--bg-card); stroke-width: 1.5; }
     .chart-last-dot-informal { fill: #e58a36; stroke: var(--bg-card); stroke-width: 1.5; }
@@ -389,11 +389,24 @@
           const payload = await api('/api/history?currency=' + encodeURIComponent(currency) + '&period=' + encodeURIComponent(period));
           if (!payload || !Array.isArray(payload.points)) throw new Error('El servidor devolvió un historial con formato inesperado.');
           state.historyMaxGapMs = Math.max(10 * 60 * 1000, Number(payload.max_gap_seconds || 600) * 1000);
-          state.history = payload.points.map(point => ({
+          // Normalizar cronología y consolidar timestamps repetidos sin perder
+          // una tasa válida que aparezca en cualquiera de las filas duplicadas.
+          const normalized = payload.points.map(point => ({
             t: Date.parse(point.timestamp),
             official: num(point.official),
             informal: num(point.informal)
-          })).filter(point => Number.isFinite(point.t) && (point.official !== null || point.informal !== null));
+          })).filter(point => Number.isFinite(point.t) && (point.official !== null || point.informal !== null))
+            .sort((a, b) => a.t - b.t);
+          const byTimestamp = new Map();
+          normalized.forEach(point => {
+            const previous = byTimestamp.get(point.t) || { t: point.t, official: null, informal: null };
+            byTimestamp.set(point.t, {
+              t: point.t,
+              official: point.official !== null ? point.official : previous.official,
+              informal: point.informal !== null ? point.informal : previous.informal
+            });
+          });
+          state.history = Array.from(byTimestamp.values());
           renderChart();
           if (state.history.length < 2 && $('chartStatus')) $('chartStatus').textContent = state.history.length + ' puntos históricos · ' + periodLabel(period) + ' · datos compartidos desde D1; hacen falta al menos dos para trazar una tendencia.';
         } catch (error) {
@@ -456,83 +469,171 @@
         }).join('');
       }
       function renderChart() {
-        const host = $('trendChart'); if (!host) return;
+        const host = $('trendChart');
+        if (!host) return;
         const currency = $('chartCurrency') ? $('chartCurrency').value : 'USD';
-        const rows = state.history.map(x => ({ t: Number(x.t), o: num(x.official), i: num(x.informal) }))
-          .filter(x => Number.isFinite(x.t) && (x.o !== null || x.i !== null));
+        const rows = state.history.map(x => ({
+          t: Number(x.t), o: num(x.official), i: num(x.informal)
+        })).filter(x => Number.isFinite(x.t) && (x.o !== null || x.i !== null))
+          .sort((a, b) => a.t - b.t);
         const current = findRate(currency);
-        if ($('chartTitle')) $('chartTitle').textContent = (currency === 'USD' ? 'El dólar' : currency === 'EUR' ? 'El euro' : 'MLC') + ' en Cuba: mercado informal vs. tasa oficial';
-        if ($('chartSubtitle')) $('chartSubtitle').textContent = 'CUP por ' + currency + ' · Fuentes: mercado informal / BCC · ' + periodLabel(state.historyPeriod || '7d');
-        if ($('chartCurrent')) $('chartCurrent').innerHTML = '<div class="chart-current-item"><span class="chart-current-label">Oficial · BCC</span><span class="chart-current-value">' + money(current.official) + ' CUP</span></div><div class="chart-current-item"><span class="chart-current-label">Informal</span><span class="chart-current-value">' + money(current.informal) + ' CUP</span></div>';
-        if (rows.length < 2) {
-          host.innerHTML = '<div class="chart-empty">Todavía no hay suficientes observaciones históricas para dibujar las tendencias.</div>';
-          if ($('chartSpreadStatus')) $('chartSpreadStatus').textContent = 'La brecha se mostrará cuando haya suficientes observaciones.';
-          if (!$('chartStatus') || !state.historyLoading) { if ($('chartStatus')) $('chartStatus').textContent = rows.length ? 'Una observación disponible; se necesita otra para mostrar la tendencia.' : 'No hay observaciones para este período.'; }
+        if ($('chartTitle')) $('chartTitle').textContent =
+          (currency === 'USD' ? 'El dólar' : currency === 'EUR' ? 'El euro' : 'MLC') +
+          ' en Cuba: mercado informal vs. tasa oficial';
+        if ($('chartSubtitle')) $('chartSubtitle').textContent =
+          'CUP por ' + currency + ' · Fuentes: mercado informal / BCC · ' +
+          periodLabel(state.historyPeriod || '7d');
+        if ($('chartCurrent')) $('chartCurrent').innerHTML =
+          '<div class="chart-current-item"><span class="chart-current-label">Oficial · BCC</span><span class="chart-current-value">' +
+          money(current.official) + ' CUP</span></div><div class="chart-current-item"><span class="chart-current-label">Informal</span><span class="chart-current-value">' +
+          money(current.informal) + ' CUP</span></div>';
+
+        const officialRows = rows.filter(r => r.o !== null);
+        const informalRows = rows.filter(r => r.i !== null);
+        if (!officialRows.length && !informalRows.length) {
+          host.innerHTML = '<div class="chart-empty">No hay observaciones históricas para este período.</div>';
+          if ($('chartStatus')) $('chartStatus').textContent = 'No hay datos históricos disponibles.';
+          if ($('chartSpreadStatus')) $('chartSpreadStatus').textContent = 'La brecha se mostrará cuando existan observaciones coincidentes.';
           return;
         }
-        const W = 600, H = 184, L = 52, R = 54, T = 10, B = 25, plotW = W-L-R, plotH = H-T-B;
-        const firstTimestamp = rows[0].t, lastTimestamp = rows[rows.length - 1].t;
+
+        const W = 600, H = 208, L = 62, R = 58, T = 18, B = 32;
+        const plotW = W - L - R, plotH = H - T - B;
+        const allTimes = rows.map(r => r.t);
+        const firstTimestamp = Math.min(...allTimes);
+        const lastTimestamp = Math.max(...allTimes);
         const elapsed = Math.max(1, lastTimestamp - firstTimestamp);
-        const x = idx => L + (rows[idx].t - firstTimestamp) * plotW / elapsed;
-        const dateOptions = rows[rows.length-1].t - rows[0].t > 24*60*60*1000 ? { day:'2-digit', month:'2-digit' } : { hour:'2-digit', minute:'2-digit' };
-        const start = new Date(rows[0].t).toLocaleString('es-CU', dateOptions);
-        const end = new Date(rows[rows.length-1].t).toLocaleString('es-CU', dateOptions);
-        const xLabels = '<text class="chart-axis-text" x="' + L + '" y="' + (H-5) + '">' + esc(start) + '</text><text class="chart-axis-text" x="' + (W-R) + '" y="' + (H-5) + '" text-anchor="end">' + esc(end) + '</text>';
-        const informalMax = Math.max(1, ...rows.map(r => r.i).filter(v => v !== null));
-        const officialMax = Math.max(1, ...rows.map(r => r.o).filter(v => v !== null));
-        const yi = val => T + (informalMax-val)*plotH/informalMax;
-        const yo = val => T + (officialMax-val)*plotH/officialMax;
-        function grid(y, max) {
-          let out = '';
-          for (let k=0;k<=4;k++) {
-            const val = max*k/4, yy = y(val);
-            out += '<line class="chart-grid-line" x1="' + L + '" y1="' + yy + '" x2="' + (W-R) + '" y2="' + yy + '"/><text class="chart-axis-text" x="' + (L-7) + '" y="' + (yy+3) + '" text-anchor="end">' + esc(money(val,0)) + '</text>';
+        const xForTime = t => L + ((t - firstTimestamp) / elapsed) * plotW;
+        const dateOptions = elapsed > 24 * 60 * 60 * 1000
+          ? { day: '2-digit', month: '2-digit' }
+          : { hour: '2-digit', minute: '2-digit' };
+        const startLabel = new Date(firstTimestamp).toLocaleString('es-CU', dateOptions);
+        const endLabel = new Date(lastTimestamp).toLocaleString('es-CU', dateOptions);
+        const xLabels = '<text class="chart-axis-text" x="' + L + '" y="' + (H - 7) + '">' +
+          esc(startLabel) + '</text><text class="chart-axis-text" x="' + (W - R) + '" y="' +
+          (H - 7) + '" text-anchor="end">' + esc(endLabel) + '</text>';
+        const maxGap = Math.max(60 * 1000, Number(state.historyMaxGapMs) || 10 * 60 * 1000);
+
+        // Escala independiente y ajustada al rango observado: conserva las
+        // variaciones pequeñas sin exagerar con límites arbitrarios.
+        function makeScale(values) {
+          const min = Math.min(...values), max = Math.max(...values);
+          const spread = max - min;
+          const padding = spread > 0 ? spread * 0.12 : Math.max(Math.abs(max) * 0.005, 1);
+          let low = Math.max(0, min - padding);
+          let high = max + padding;
+          if (high <= low) high = low + 1;
+          const rawStep = (high - low) / 4;
+          const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep || 1)));
+          const normalizedStep = rawStep / magnitude;
+          const step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10) * magnitude;
+          low = Math.max(0, Math.floor(low / step) * step);
+          high = Math.ceil(high / step) * step;
+          if (high <= low) high = low + step;
+          const y = value => T + ((high - value) / (high - low)) * plotH;
+          let grid = '';
+          for (let k = 0; k <= 4; k++) {
+            const value = low + (high - low) * k / 4;
+            const yy = y(value);
+            grid += '<line class="chart-grid-line" x1="' + L + '" y1="' + yy +
+              '" x2="' + (W - R) + '" y2="' + yy + '"/><text class="chart-axis-text" x="' +
+              (L - 8) + '" y="' + (yy + 3) + '" text-anchor="end">' +
+              esc(money(value, value < 10 ? 2 : 0)) + '</text>';
           }
-          return out;
+          return { y, grid, low, high };
         }
-        // Área informal: se cierra en cero y mantiene huecos cuando faltan lecturas.
-        let area = '', informalLine = '', segment = [], previousInformalTime = null;
-        let gapCount = 0;
-        function closeSegment() {
-          if (!segment.length) return;
-          const first = segment[0], last = segment[segment.length-1];
-          area += 'M ' + x(first.idx) + ' ' + yi(0) + ' L ' + segment.map(p => x(p.idx) + ' ' + yi(p.value)).join(' L ') + ' L ' + x(last.idx) + ' ' + yi(0) + ' Z ';
-          segment = [];
+
+        // Construye segmentos por serie. Los nulos se omiten, pero no rompen
+        // continuidad; solo se abre un segmento nuevo si la brecha temporal
+        // entre dos observaciones válidas excede maxGap.
+        function buildSeries(points, valueKey, scale, colorClass, fillArea) {
+          const segments = [];
+          let segment = [], gapCount = 0, previousTime = null;
+          points.forEach(point => {
+            const value = point[valueKey];
+            if (value === null) return;
+            if (previousTime !== null && point.t - previousTime > maxGap) {
+              if (segment.length) segments.push(segment);
+              segment = [];
+              gapCount++;
+            }
+            segment.push({ t: point.t, value });
+            previousTime = point.t;
+          });
+          if (segment.length) segments.push(segment);
+
+          let linePath = '', areaPath = '', markers = '';
+          segments.forEach(part => {
+            if (!part.length) return;
+            const coords = part.map(p => ({ x: xForTime(p.t), y: scale.y(p.value), value: p.value, t: p.t }));
+            linePath += ' M ' + coords.map(p => p.x.toFixed(2) + ' ' + p.y.toFixed(2)).join(' L ');
+            if (fillArea && coords.length > 1) {
+              const bottom = T + plotH;
+              areaPath += ' M ' + coords[0].x.toFixed(2) + ' ' + bottom +
+                ' L ' + coords.map(p => p.x.toFixed(2) + ' ' + p.y.toFixed(2)).join(' L ') +
+                ' L ' + coords[coords.length - 1].x.toFixed(2) + ' ' + bottom + ' Z ';
+            }
+            coords.forEach(p => {
+              markers += '<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) +
+                '" r="2.2" fill="currentColor"><title>' +
+                esc(new Date(p.t).toLocaleString('es-CU')) + ' · ' + esc(money(p.value)) +
+                ' CUP</title></circle>';
+            });
+          });
+          return { linePath, areaPath, markers, gapCount, segmentCount: segments.length,
+            latest: segments.length ? segments[segments.length - 1][segments[segments.length - 1].length - 1] : null };
         }
-        rows.forEach((r, idx) => {
-          if (idx > 0 && r.t - rows[idx-1].t > state.historyMaxGapMs) gapCount++;
-          if (r.i === null || (previousInformalTime !== null && r.t - previousInformalTime > state.historyMaxGapMs)) {
-            closeSegment();
+
+        function renderPanel(title, points, key, className, fillArea) {
+          if (!points.length) {
+            return '<section class="chart-panel"><h3 class="chart-panel-title">' + title +
+              '</h3><div class="chart-empty">No hay observaciones para esta serie.</div></section>';
           }
-          if (r.i === null) { previousInformalTime = null; return; }
-          segment.push({ idx, value: r.i });
-          informalLine += (segment.length > 1 && previousInformalTime !== null ? ' L ' : ' M ') + x(idx).toFixed(2) + ' ' + yi(r.i).toFixed(2);
-          previousInformalTime = r.t;
-        });
-        closeSegment();
-        // Línea oficial escalonada: corta la línea donde faltan capturas prolongadas.
-        let officialPath = '', previousOfficialTime = null, lastOfficial = null;
-        rows.forEach((r, idx) => {
-          if (r.o === null) { previousOfficialTime = null; return; }
-          const px = x(idx), py = yo(r.o);
-          if (previousOfficialTime === null || r.t - previousOfficialTime > state.historyMaxGapMs) officialPath += ' M ' + px.toFixed(2) + ' ' + py.toFixed(2);
-          else officialPath += ' H ' + px.toFixed(2) + ' V ' + py.toFixed(2);
-          previousOfficialTime = r.t; lastOfficial = { x:px, y:py, value:r.o };
-        });
-        let lastInformal = null;
-        for (let idx=rows.length-1;idx>=0;idx--) if (rows[idx].i !== null) { lastInformal = { x:x(idx), y:yi(rows[idx].i), value:rows[idx].i }; break; }
-        const informalSvg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución de la tasa informal de ' + currency + ', eje vertical propio desde cero">' + grid(yi, informalMax) + '<path class="chart-area-informal" d="' + area + '"/><path class="chart-line-informal" d="' + informalLine + '"/>' + (lastInformal ? '<circle class="chart-last-dot-informal" cx="' + lastInformal.x + '" cy="' + lastInformal.y + '" r="4"/><text class="chart-axis-text" x="' + (W-R+5) + '" y="' + (lastInformal.y+3) + '">' + esc(money(lastInformal.value,0)) + '</text>' : '') + '</svg>';
-        const officialSvg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución escalonada de la tasa oficial de ' + currency + ', eje vertical propio desde cero">' + grid(yo, officialMax) + '<path class="chart-line-official" d="' + officialPath + '"/>' + (lastOfficial ? '<circle class="chart-last-dot-official" cx="' + lastOfficial.x + '" cy="' + lastOfficial.y + '" r="4"/><text class="chart-axis-text" x="' + (W-R+5) + '" y="' + (lastOfficial.y+3) + '">' + esc(money(lastOfficial.value,0)) + '</text>' : '') + xLabels + '</svg>';
-        host.innerHTML = '<section class="chart-panel"><h3 class="chart-panel-title"><span>Mercado informal</span><span class="chart-panel-value">' + money(lastInformal && lastInformal.value) + ' CUP</span></h3>' + informalSvg + '</section><section class="chart-panel"><h3 class="chart-panel-title"><span>Tasa oficial · BCC</span><span class="chart-panel-value">' + money(lastOfficial && lastOfficial.value) + ' CUP</span></h3>' + officialSvg + '</section>';
-        if ($('chartStatus')) $('chartStatus').textContent = rows.length + ' puntos del servidor · ' + (gapCount ? gapCount + ' interrupciones de captura; no se inventaron lecturas' : 'sin interrupciones prolongadas detectadas') + ' · ' + periodLabel(state.historyPeriod || '7d') + '.';
-        if (lastInformal && lastOfficial && $('chartSpreadStatus')) {
+          const scale = makeScale(points.map(p => p[key]));
+          const series = buildSeries(rows, key, scale, className, fillArea);
+          const latest = series.latest;
+          const lastX = latest ? xForTime(latest.t) : L;
+          const lastY = latest ? scale.y(latest.value) : T;
+          const svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H +
+            '" role="img" aria-label="' + esc(title) + ' de ' + currency +
+            ', escala vertical adaptada a las observaciones">' + scale.grid +
+            (fillArea ? '<path class="chart-area-informal" d="' + series.areaPath + '"/>' : '') +
+            '<path class="' + className + '" d="' + series.linePath + '"/>' +
+            '<g style="color:' + (key === 'i' ? '#e58a36' : '#3986d7') + '">' + series.markers + '</g>' +
+            (latest ? '<circle class="' + (key === 'i' ? 'chart-last-dot-informal' : 'chart-last-dot-official') +
+              '" cx="' + lastX + '" cy="' + lastY + '" r="4"/><text class="chart-axis-text" x="' +
+              (W - R + 5) + '" y="' + (lastY + 3) + '">' + esc(money(latest.value, 0)) +
+              '</text>' : '') + xLabels + '</svg>';
+          return '<section class="chart-panel"><h3 class="chart-panel-title"><span>' + title +
+            '</span><span class="chart-panel-value">' + money(latest && latest.value) +
+            ' CUP</span></h3>' + svg + '</section>';
+        }
+
+        const informalSeries = buildSeries(rows, 'i', makeScale(informalRows.map(r => r.i)), 'chart-line-informal', true);
+        const officialSeries = buildSeries(rows, 'o', makeScale(officialRows.map(r => r.o)), 'chart-line-official', false);
+        const totalGaps = informalSeries.gapCount + officialSeries.gapCount;
+        host.innerHTML =
+          renderPanel('Mercado informal', informalRows, 'i', 'chart-line-informal', true) +
+          renderPanel('Tasa oficial · BCC', officialRows, 'o', 'chart-line-official', false);
+
+        if ($('chartStatus')) {
+          $('chartStatus').textContent = rows.length + ' observaciones del servidor · ' +
+            (totalGaps ? totalGaps + ' interrupciones reales entre series' :
+              'sin interrupciones prolongadas detectadas') + ' · ' +
+            periodLabel(state.historyPeriod || '7d') + '. Los valores nulos no se interpolan.';
+        }
+
+        if ($('chartSpreadStatus')) {
           const paired = rows.filter(r => r.i !== null && r.o !== null);
-          const firstPair = paired[0], lastPair = paired[paired.length-1];
-          if (firstPair && lastPair) {
-            const firstGap = firstPair.i - firstPair.o;
-            const lastGap = lastPair.i - lastPair.o;
-            $('chartSpreadStatus').textContent = 'La brecha pasó de ' + money(firstGap) + ' a ' + money(lastGap) + ' CUP durante el período.';
-          } else $('chartSpreadStatus').textContent = 'Brecha actual: ' + money(lastInformal.value - lastOfficial.value) + ' CUP.';
+          if (paired.length) {
+            const firstPair = paired[0], lastPair = paired[paired.length - 1];
+            $('chartSpreadStatus').textContent = 'Brecha en observaciones coincidentes: pasó de ' +
+              money(firstPair.i - firstPair.o) + ' a ' + money(lastPair.i - lastPair.o) +
+              ' CUP. Se comparan únicamente registros con ambas tasas.';
+          } else {
+            $('chartSpreadStatus').textContent =
+              'No hay observaciones coincidentes suficientes para calcular la brecha histórica.';
+          }
         }
       }
       function renderAll() { renderRates(); renderSpread(); renderChart(); }
